@@ -1,0 +1,986 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>VASUKI - Divine Snake Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    padding: 15px;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #16345e, #030917 75%);
+    color: white;
+    font-family: Georgia, serif;
+    display: flex;
+    justify-content: center;
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+}
+
+h1 {
+    color: #ffc64b;
+    font-size: 38px;
+    text-shadow: 0 0 15px #ff9d16;
+    margin: 10px 0 5px;
+}
+
+.subtitle {
+    color: #f7dba0;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.scores {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.score {
+    flex: 1;
+    padding: 13px;
+    border: 1px solid #bd872d;
+    border-radius: 12px;
+    background: #07172c;
+}
+
+.score small {
+    color: #d8b66b;
+}
+
+.score h2 {
+    color: #ffca54;
+    margin: 7px 0 0;
+    font-size: 25px;
+}
+
+.game {
+    position: relative;
+    border: 3px solid #dba63e;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 0 25px #c68a2744;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 10, 25, .95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.overlay h2 {
+    color: #ffcb58;
+}
+
+.overlay p {
+    color: #e5d4a6;
+}
+
+button {
+    border: 1px solid #ffce65;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-weight: bold;
+    background: linear-gradient(135deg, #e6a62e, #ffda72);
+    color: #291500;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button:active {
+    transform: scale(.94);
+}
+
+.controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.controls button {
+    flex: 1;
+    padding: 13px 5px;
+    font-size: 14px;
+}
+
+/* ANDROID DIRECTION BUTTONS */
+
+.pad {
+    display: grid;
+    grid-template-columns: repeat(3, 75px);
+    justify-content: center;
+    gap: 10px;
+    margin: 25px auto 15px;
+}
+
+.pad button {
+    width: 75px;
+    height: 68px;
+    padding: 0;
+    font-size: 30px;
+    color: white;
+    background: linear-gradient(145deg, #d99a27, #805016);
+    border: 2px solid #ffca54;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px #0006;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pad button:active {
+    background: #fff0a3;
+    color: #17213a;
+    transform: scale(.92);
+}
+
+.empty {
+    visibility: hidden;
+}
+
+.info {
+    color: #d2bd8c;
+    font-size: 12px;
+    line-height: 1.8;
+    margin: 15px 0;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .pad {
+        grid-template-columns: repeat(3, 85px);
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    .pad button {
+        width: 85px;
+        height: 75px;
+        font-size: 34px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>ॐ VASUKI ॐ</h1>
+
+    <div class="subtitle">
+        🔱 Divine Serpent • Infinite Journey 🔱
+    </div>
+
+    <div class="scores">
+
+        <div class="score">
+            <small>YOUR SCORE</small>
+            <h2 id="score">0</h2>
+        </div>
+
+        <div class="score">
+            <small>BEST SCORE</small>
+            <h2 id="best">0</h2>
+        </div>
+
+    </div>
+
+    <div class="game">
+
+        <canvas id="canvas" width="400" height="400"></canvas>
+
+        <div class="overlay" id="start">
+
+            <h2>🔱 VASUKI 🔱</h2>
+
+            <p>Collect Divine Om Energy</p>
+
+            <p>Grow the mighty serpent!</p>
+
+            <button onclick="startGame()">
+                START JOURNEY
+            </button>
+
+        </div>
+
+        <div class="overlay hidden" id="pause">
+
+            <h2>ॐ JOURNEY PAUSED</h2>
+
+            <button onclick="resumeGame()">
+                RESUME
+            </button>
+
+        </div>
+
+        <div class="overlay hidden" id="over">
+
+            <h2>GAME OVER!</h2>
+
+            <p>
+                Your Final Score:
+                <b id="final">0</b>
+            </p>
+
+            <button onclick="startGame()">
+                PLAY AGAIN
+            </button>
+
+        </div>
+
+        <div class="overlay hidden" id="full">
+
+            <h2>DIVINE VICTORY!</h2>
+
+            <p>You filled the entire sacred grid!</p>
+
+            <button onclick="startGame()">
+                PLAY AGAIN
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- GAME ACTION BUTTONS -->
+
+    <div class="controls">
+
+        <button onclick="togglePause()" id="pauseBtn">
+            ⏸ PAUSE
+        </button>
+
+        <button onclick="startGame()">
+            ↻ RESTART
+        </button>
+
+    </div>
+
+    <!-- ANDROID TOUCH CONTROLS -->
+
+    <div class="pad">
+
+        <button class="empty"></button>
+
+        <button type="button"
+            onclick="changeDirection('UP')">
+            ⬆️
+        </button>
+
+        <button class="empty"></button>
+
+        <button type="button"
+            onclick="changeDirection('LEFT')">
+            ⬅️
+        </button>
+
+        <button type="button"
+            onclick="changeDirection('DOWN')">
+            ⬇️
+        </button>
+
+        <button type="button"
+            onclick="changeDirection('RIGHT')">
+            ➡️
+        </button>
+
+    </div>
+
+    <div class="info">
+
+        📱 Android: Touch Direction Buttons<br>
+
+        🖥️ Desktop: Arrow Keys / WASD<br>
+
+        SPACE: Pause / Resume<br>
+
+        <b>हर हर महादेव 🔱</b>
+
+    </div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const SIZE = 20;
+const COUNT = 20;
+
+let snake = [];
+let food = null;
+
+let direction = "RIGHT";
+let nextDirection = "RIGHT";
+
+let score = 0;
+
+let best = Number(
+    localStorage.getItem("vasukiBest")
+) || 0;
+
+let speed = 130;
+
+let timer = null;
+let running = false;
+let gameOver = false;
+
+document.getElementById("best").textContent = best;
+
+
+// BACKGROUND
+
+function background() {
+
+    ctx.fillStyle = "#06152b";
+    ctx.fillRect(0, 0, 400, 400);
+
+    ctx.strokeStyle = "rgba(213,165,67,.13)";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= 400; i += SIZE) {
+
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 400);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(400, i);
+        ctx.stroke();
+
+    }
+
+    ctx.fillStyle = "rgba(255,190,70,.07)";
+    ctx.font = "30px Georgia";
+
+    ctx.fillText("ॐ", 12, 35);
+    ctx.fillText("ॐ", 350, 390);
+
+}
+
+
+// INFINITE FOOD GENERATOR
+
+function createFood() {
+
+    const empty = [];
+
+    for (let x = 0; x < COUNT; x++) {
+
+        for (let y = 0; y < COUNT; y++) {
+
+            const occupied = snake.some(p =>
+                p.x === x && p.y === y
+            );
+
+            if (!occupied) {
+                empty.push({ x, y });
+            }
+
+        }
+
+    }
+
+    if (empty.length === 0) {
+        return null;
+    }
+
+    return empty[
+        Math.floor(Math.random() * empty.length)
+    ];
+
+}
+
+
+// DRAW VASUKI
+
+function drawVasuki() {
+
+    snake.forEach((p, i) => {
+
+        const cx = p.x * SIZE + 10;
+        const cy = p.y * SIZE + 10;
+
+        ctx.shadowColor = "#e8a52e";
+        ctx.shadowBlur = 5;
+
+        ctx.fillStyle =
+            i === 0 ? "#d49a35" : "#102e55";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            cx,
+            cy,
+            i === 0 ? 11 : 9,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+        if (i !== 0) {
+
+            // GOLDEN BODY SCALES
+
+            ctx.strokeStyle = "#d8a447";
+            ctx.lineWidth = 1.3;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                cx,
+                cy,
+                5,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.stroke();
+
+            ctx.fillStyle = "#e4bd66";
+
+            ctx.fillRect(
+                cx - 2,
+                cy - 2,
+                4,
+                4
+            );
+
+        } else {
+
+            // VASUKI COBRA HOOD
+
+            ctx.fillStyle = "#173e69";
+            ctx.strokeStyle = "#ffd16a";
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                cx,
+                cy,
+                12,
+                11,
+                0,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+            ctx.stroke();
+
+            // GOLDEN CROWN
+
+            ctx.fillStyle = "#ffcf59";
+
+            ctx.beginPath();
+
+            ctx.moveTo(cx - 8, cy - 7);
+            ctx.lineTo(cx - 5, cy - 15);
+            ctx.lineTo(cx, cy - 10);
+            ctx.lineTo(cx + 5, cy - 15);
+            ctx.lineTo(cx + 8, cy - 7);
+
+            ctx.closePath();
+            ctx.fill();
+
+            // EYES
+
+            ctx.fillStyle = "#ff3636";
+
+            if (
+                direction === "RIGHT" ||
+                direction === "LEFT"
+            ) {
+
+                let ex = direction === "RIGHT" ? 5 : -5;
+
+                ctx.beginPath();
+
+                ctx.arc(cx + ex, cy - 4, 2, 0, Math.PI * 2);
+                ctx.arc(cx + ex, cy + 4, 2, 0, Math.PI * 2);
+
+                ctx.fill();
+
+            } else {
+
+                let ey = direction === "UP" ? -5 : 5;
+
+                ctx.beginPath();
+
+                ctx.arc(cx - 4, cy + ey, 2, 0, Math.PI * 2);
+                ctx.arc(cx + 4, cy + ey, 2, 0, Math.PI * 2);
+
+                ctx.fill();
+
+            }
+
+        }
+
+    });
+
+}
+
+
+// DIVINE OM FOOD
+
+function drawFood() {
+
+    if (!food) return;
+
+    const x = food.x * SIZE + 10;
+    const y = food.y * SIZE + 10;
+
+    ctx.shadowColor = "#ff5b24";
+    ctx.shadowBlur = 18;
+
+    ctx.fillStyle = "#ff8a21";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x,
+        y,
+        9,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#fff3a0";
+    ctx.font = "bold 15px Georgia";
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText("ॐ", x, y + 1);
+
+}
+
+
+// DRAW GAME
+
+function draw() {
+
+    background();
+    drawVasuki();
+    drawFood();
+
+}
+
+
+// INITIALIZE GAME
+
+function initialize() {
+
+    snake = [
+        { x: 10, y: 10 },
+        { x: 9, y: 10 },
+        { x: 8, y: 10 }
+    ];
+
+    direction = "RIGHT";
+    nextDirection = "RIGHT";
+
+    score = 0;
+    speed = 130;
+
+    food = createFood();
+
+    gameOver = false;
+
+    updateScore();
+    draw();
+
+}
+
+
+// MAIN GAME ENGINE
+
+function moveSnake() {
+
+    if (!running) return;
+
+    direction = nextDirection;
+
+    const head = { ...snake[0] };
+
+    if (direction === "UP") head.y--;
+    if (direction === "DOWN") head.y++;
+    if (direction === "LEFT") head.x--;
+    if (direction === "RIGHT") head.x++;
+
+    // WALL WRAP
+
+    if (head.x < 0) head.x = COUNT - 1;
+    if (head.x >= COUNT) head.x = 0;
+
+    if (head.y < 0) head.y = COUNT - 1;
+    if (head.y >= COUNT) head.y = 0;
+
+    // FOOD COLLISION
+
+    const eating =
+        food &&
+        head.x === food.x &&
+        head.y === food.y;
+
+    // SELF COLLISION
+
+    const body = eating
+        ? snake
+        : snake.slice(0, -1);
+
+    if (body.some(p =>
+        p.x === head.x &&
+        p.y === head.y
+    )) {
+
+        endGame();
+        return;
+
+    }
+
+    snake.unshift(head);
+
+    if (eating) {
+
+        // INFINITE SCORE
+
+        score += 10;
+
+        updateScore();
+
+        // INSTANT NEXT FOOD
+
+        food = createFood();
+
+        // INCREASE SPEED
+
+        speed = Math.max(
+            55,
+            130 - Math.floor(score / 50) * 5
+        );
+
+        if (!food) {
+
+            running = false;
+            clearInterval(timer);
+
+            show("full");
+
+            return;
+
+        }
+
+        restartLoop();
+
+    } else {
+
+        snake.pop();
+
+    }
+
+    draw();
+
+}
+
+
+// SCORE + LOCAL STORAGE
+
+function updateScore() {
+
+    document.getElementById("score").textContent = score;
+
+    if (score > best) {
+
+        best = score;
+
+        localStorage.setItem(
+            "vasukiBest",
+            String(best)
+        );
+
+        document.getElementById("best").textContent = best;
+
+    }
+
+}
+
+
+// START GAME
+
+function startGame() {
+
+    clearInterval(timer);
+
+    initialize();
+
+    hideAll();
+
+    running = true;
+    gameOver = false;
+
+    document.getElementById("pauseBtn").textContent = "⏸ PAUSE";
+
+    timer = setInterval(moveSnake, speed);
+
+}
+
+
+// UPDATE SPEED
+
+function restartLoop() {
+
+    clearInterval(timer);
+
+    if (running) {
+        timer = setInterval(moveSnake, speed);
+    }
+
+}
+
+
+// GAME OVER
+
+function endGame() {
+
+    running = false;
+    gameOver = true;
+
+    clearInterval(timer);
+
+    document.getElementById("final").textContent = score;
+
+    show("over");
+
+}
+
+
+// PAUSE GAME
+
+function pauseGame() {
+
+    if (!running) return;
+
+    running = false;
+
+    clearInterval(timer);
+
+    show("pause");
+
+    document.getElementById("pauseBtn").textContent = "▶ RESUME";
+
+}
+
+
+// RESUME GAME
+
+function resumeGame() {
+
+    if (
+        running ||
+        gameOver ||
+        !snake.length ||
+        !food
+    ) return;
+
+    running = true;
+
+    hideAll();
+
+    document.getElementById("pauseBtn").textContent = "⏸ PAUSE";
+
+    timer = setInterval(moveSnake, speed);
+
+}
+
+
+// PAUSE / RESUME
+
+function togglePause() {
+
+    if (running) {
+        pauseGame();
+    } else {
+        resumeGame();
+    }
+
+}
+
+
+// DIRECTION CONTROL
+
+function changeDirection(d) {
+
+    const opposite = {
+        UP: "DOWN",
+        DOWN: "UP",
+        LEFT: "RIGHT",
+        RIGHT: "LEFT"
+    };
+
+    if (d !== opposite[direction]) {
+        nextDirection = d;
+    }
+
+}
+
+
+// OVERLAY CONTROL
+
+function show(id) {
+
+    hideAll();
+
+    document.getElementById(id).classList.remove("hidden");
+
+}
+
+
+function hideAll() {
+
+    ["start", "pause", "over", "full"].forEach(id => {
+
+        document.getElementById(id).classList.add("hidden");
+
+    });
+
+}
+
+
+// DESKTOP KEYBOARD
+
+document.addEventListener("keydown", e => {
+
+    const keys = {
+
+        ArrowUp: "UP",
+        ArrowDown: "DOWN",
+        ArrowLeft: "LEFT",
+        ArrowRight: "RIGHT",
+
+        w: "UP",
+        W: "UP",
+
+        s: "DOWN",
+        S: "DOWN",
+
+        a: "LEFT",
+        A: "LEFT",
+
+        d: "RIGHT",
+        D: "RIGHT"
+
+    };
+
+    if (keys[e.key]) {
+
+        e.preventDefault();
+
+        if (running) {
+            changeDirection(keys[e.key]);
+        }
+
+    }
+
+    if (e.code === "Space") {
+
+        e.preventDefault();
+
+        togglePause();
+
+    }
+
+});
+
+
+// MOBILE SWIPE CONTROL
+
+let sx = 0;
+let sy = 0;
+
+canvas.addEventListener("touchstart", e => {
+
+    sx = e.changedTouches[0].screenX;
+    sy = e.changedTouches[0].screenY;
+
+}, { passive: true });
+
+
+canvas.addEventListener("touchend", e => {
+
+    if (!running) return;
+
+    const dx = e.changedTouches[0].screenX - sx;
+    const dy = e.changedTouches[0].screenY - sy;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+
+        if (dx > 20) changeDirection("RIGHT");
+        if (dx < -20) changeDirection("LEFT");
+
+    } else {
+
+        if (dy > 20) changeDirection("DOWN");
+        if (dy < -20) changeDirection("UP");
+
+    }
+
+}, { passive: true });
+
+
+// INITIAL SCREEN
+
+initialize();
+
+</script>
+
+</body>
+</html>
